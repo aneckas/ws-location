@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather Station - phone location</title>
+<style>body{font-family:sans-serif;margin:16px;font-size:18px}button{font-size:20px;padding:12px;width:100%}p{line-height:1.4}</style>
+</head>
+<body>
+<h2>Weather Station - phone location</h2>
+<p>This page asks your phone for its location, then sends it back to your weather station. Your location goes only to your own device.</p>
+<button id="go">Share my location with the weather station</button>
+<p id="msg"></p>
+<script>
+// Only send people back to a home-network address (blocks misuse of this page as a redirect)
+function safeReturn(u) {
+  try {
+    var x = new URL(u);
+    if (x.protocol !== "http:") return null;
+    var h = x.hostname;
+    if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h) || /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) ||
+        /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(h) || /\.local$/.test(h)) return x;
+  } catch (e) {}
+  return null;
+}
+var ret = safeReturn(new URLSearchParams(location.search).get("return") || "");
+var msg = document.getElementById("msg");
+if (!ret) { msg.textContent = "No valid weather station address was given. Open this page from your weather station's page."; document.getElementById("go").disabled = true; }
+document.getElementById("go").onclick = function () {
+  if (!navigator.geolocation) { msg.textContent = "This browser can't share location."; return; }
+  msg.textContent = "Asking your phone for its location...";
+  navigator.geolocation.getCurrentPosition(function (p) {
+    ret.searchParams.set("lat", p.coords.latitude.toFixed(6));
+    ret.searchParams.set("lon", p.coords.longitude.toFixed(6));
+    ret.searchParams.set("acc", Math.round(p.coords.accuracy));
+    msg.textContent = "Got it. Sending you back to the weather station...";
+    location.href = ret.toString();
+  }, function (e) {
+    msg.textContent = "Location not shared: " + e.message + " (code " + e.code + ")";
+    ret.searchParams.set("err", e.message);
+  }, { enableHighAccuracy: true, timeout: 20000 });
+};
+</script>
+</body>
+</html>
